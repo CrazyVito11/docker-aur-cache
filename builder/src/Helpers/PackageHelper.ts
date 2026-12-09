@@ -6,7 +6,7 @@ import PackageTypeHelper from "./PackageTypeHelper";
 import AurRpcApiPackage from "../Types/AurRpcApiPackage";
 
 export default class PackageHelper {
-    private static validPackageNameRegex = new RegExp(/^[a-z0-9\-_]+$/);
+    private static validPackageNameRegex = new RegExp(/^[a-z0-9\-_.+]+$/);
     private static packageNotFoundRegex = new RegExp(/^error\: package \'.+\' was not found/);
     private static findPackagesOutputRegex = new RegExp(/^\/[a-z0-9-_\/\.]+\.pkg\.tar\.zst$/gm);
 
