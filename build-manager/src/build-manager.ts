@@ -146,14 +146,12 @@ const stopAllBuilderInstances = async () => {
     console.log("[build-manager] Old builder containers have been stopped");
 }
 
-const prepareAurPackageList = async (): Promise<string> => {
+const prepareAurPackageList = async (): Promise<void> => {
     console.log("[build-manager] Preparing the AUR package list");
 
     execSync(`cd /aur-package-list; curl https://aur.archlinux.org/packages-meta-ext-v1.json.gz -O; gzip -d -f packages-meta-ext-v1.json.gz; ls -al packages-meta-ext-v1.json`);
 
     console.log("[build-manager] The AUR package list is ready");
-
-    return '/aur-package-list/packages-meta-ext-v1.json';
 }
 
 const moveOldPackagesToArchive = async () => {
@@ -188,7 +186,7 @@ const publishBuildPackages = async () => {
     execSync(`repo-add ${params.repository_dir}/${params.repository_name}.db.tar.gz ${params.repository_dir}/*.pkg.tar.zst`);
 }
 
-const handlePackageList = async (aurPackageListPath: string) => {
+const handlePackageList = async () => {
     const maximumBuildTime = TimeHelper.stringifiedTimeDurationToSeconds(packageListConfiguration.builderLimit.maxBuildTime);
 
     for await (const packageConfiguration of packageListConfiguration.packages) {
@@ -208,7 +206,7 @@ const handlePackageList = async (aurPackageListPath: string) => {
 
         if (packageConfiguration.enabled) {
             try {
-                const command = BuilderHelper.getBuilderStartCommand(aurPackageListPath, packageConfiguration);
+                const command = BuilderHelper.getBuilderStartCommand(packageConfiguration);
 
                 console.log(`[build-manager] Starting the container with the following command: ${command}`);
 
@@ -339,13 +337,13 @@ const generateBuildReport = async () => {
 };
 
 const startBuilding = async () => {
-    const aurPackageListPath = await prepareAurPackageList();
+    await prepareAurPackageList();
 
     await stopAllBuilderInstances();
     await removeOldDockerImage();
     await buildNewDockerImage();
 
-    await handlePackageList(aurPackageListPath);
+    await handlePackageList();
 
     await moveOldPackagesToArchive();
     await publishBuildPackages();

@@ -2,10 +2,10 @@ import { MountConfig } from 'dockerode';
 import PackageConfiguration from '../Types/PackageConfiguration';
 
 export default class BuilderHelper {
-    public static getBuilderStartCommand(aurPackageListPath: string, packageConfiguration: PackageConfiguration): string {
+    public static getBuilderStartCommand(packageConfiguration: PackageConfiguration): string {
         const packageConfigurationEncoded = Buffer.from(JSON.stringify(packageConfiguration)).toString('base64');
 
-        return `cd /builder; node ./dist/builder.js --package_configuration_encoded="${packageConfigurationEncoded}" --build_dir="/repository-builder" --package_staging_dir="/package-staging" --custom_packages_dir="/custom-packages" --aur_package_list_path="${aurPackageListPath}"`;
+        return `cd /builder; node ./dist/builder.js --package_configuration_encoded="${packageConfigurationEncoded}"`;
     }
 
     public static getBuilderMounts(): MountConfig {

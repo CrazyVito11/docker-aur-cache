@@ -1,6 +1,9 @@
-import { execSync } from 'child_process';
 import PackageHelper from './Helpers/PackageHelper';
 import ParameterHelper from './Helpers/ParameterHelper';
+import { container } from './Container';
+import ShellService from './Contracts/ShellService';
+import PackageSourceRepository from './Contracts/PackageSourceRepository';
+import PackageStagingRepository from './Contracts/PackageStagingRepository';
 
 const paramsRaw = ParameterHelper.getRawParameters();
 
@@ -13,16 +16,16 @@ if (! ParameterHelper.validateRequiredParameters(paramsRaw)) {
 const params = ParameterHelper.getParametersFromRawParameters(paramsRaw);
 
 console.log(`Package configuration: ${JSON.stringify(params.package_configuration)}`);
-console.log(`Build directory: ${params.build_dir}`);
-console.log(`Custom packages directory: ${params.custom_packages_dir}`);
-console.log(`Package staging directory: ${params.package_staging_dir}`);
-console.log(`AUR package list path: ${params.aur_package_list_path}`);
 
 
 
 const publishBuildPackages = async () => {
-    console.log("[builder] Copying new packages to package staging");
-    execSync(`cp ${params.build_dir}/**/*.pkg.tar.zst ${params.package_staging_dir}/`);
+    const builtPackages = container.get(PackageSourceRepository).getBuiltPackagePaths();
+
+    for (const packagePath of builtPackages) {
+        console.log(`[builder] Publishing package: ${packagePath}`);
+        container.get(PackageStagingRepository).publishPackage(packagePath);
+    }
 }
 
 const runCommandsBeforeBuild = async () => {
@@ -37,7 +40,7 @@ const runCommandsBeforeBuild = async () => {
     for (const command of params.package_configuration.runCommandsBeforeBuild) {
         console.log(`[builder] Running command: ${command}`);
 
-        execSync(command);
+        container.get(ShellService).run(command);
 
         console.log(`[builder] Done running command: ${command}`);
     }
@@ -50,7 +53,7 @@ const buildPackage = async () => {
 
     console.log(`[builder] Processing "${packageName}"`);
 
-    await PackageHelper.installPackage(
+    await new PackageHelper().installPackage(
         params,
         packageName
     );

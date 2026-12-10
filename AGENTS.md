@@ -55,6 +55,15 @@ Runs inside a fresh container for each package, then is destroyed. Responsibilit
 - Executes `makepkg --clean --force --nodeps`
 - Outputs `.pkg.tar.zst` to the shared `package-staging` Docker volume
 
+### Dependency Injection
+
+The `builder/src/` component uses a DIY service container (`Container.ts`) modelled on Laravel's service container.
+
+- **Abstract classes as tokens**: service contracts live in `builder/src/Contracts/` as abstract classes (`PacmanService`, `GitService`, `MakepkgService`). Abstract classes are used instead of interfaces because they exist at runtime and can serve as container tokens — equivalent to `ClassName::class` in PHP/Laravel.
+- **Implementations**: concrete implementations live in `builder/src/Services/`. Nothing outside `Container.ts` should import from `Services/` directly — always resolve a service via `container.get(SomeContract)` using the contract class as the token.
+- **Singleton `get()`**: `container.get(PacmanService)` always returns the same instance. Helpers call this internally rather than accepting dependencies via constructor.
+- **Testing**: tests call `container.rebind(SomeContract, () => mockImpl)` before exercising a helper, which clears the cached instance so the next `get()` returns the mock. Remember to rebind or reset between tests to prevent state leaking.
+
 ### Communication Between Components
 - **Build Manager → Builder**: Passes configuration as Base64-encoded JSON via `--package_configuration_encoded` CLI argument
 - **Builder → Build Manager**: Outputs packages to shared `package-staging` Docker volume; logs streamed in real-time
@@ -68,4 +77,5 @@ The Builder container does NOT have access to the Docker socket and should also 
 - **High OOM score**: Builder containers are configured to be killed first under memory pressure, protecting the host.
 - **Dependency resolution**: `PackageTypeHelper` distinguishes system vs AUR deps and handles `PackageBase` vs package name differences. `resolveDependenciesAs` in config handles cases where the dependency name in the PKGBUILD doesn't match the AUR package name or needs to be forced to a specific package.
 - **Custom packages**: Allows overriding AUR PKGBUILDs for packages that require private keys, patching, or manual maintenance.
+- **Dependency injection via service container**: shell calls (`execSync`) are extracted into three services (`PacmanService`, `GitService`, `MakepkgService`) bound to a singleton container. This eliminates `jest.mock('child_process')` module-level mocks — tests use `container.rebind()` instead.
 - **Docker only**: Due to how this application works, Docker is a requirement and when you want to test something during development, you will have to rebuild the container and then restart it. Please note that you probably want to confirm with the user first before you perform a test run, as this will take a while.

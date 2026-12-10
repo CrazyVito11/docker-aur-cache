@@ -1,11 +1,12 @@
-import { execSync } from "child_process";
+import { container } from '../Container';
+import MakepkgService from '../Contracts/MakepkgService';
 
 export default class MakepkgHelper {
-    private static makepkgPrintSrcRegex = new RegExp(/^\s*([a-z0-9]+)\ \=\ (.+)$/gm);
+    private makepkgPrintSrcRegex = new RegExp(/^\s*([a-z0-9]+)\ \=\ (.+)$/gm);
 
-    public static parsePkgbuildFile(pkgbuildFilePath: string): object {
-        const consoleOutput = execSync(`cd $(dirname $(readlink -f "${pkgbuildFilePath}")); makepkg --printsrcinfo`);
-        const matches       = consoleOutput.toString().matchAll(MakepkgHelper.makepkgPrintSrcRegex);
+    public parsePkgbuildFile(pkgbuildFilePath: string): object {
+        const output  = container.get(MakepkgService).getPkgbuildInfo(pkgbuildFilePath);
+        const matches = output.matchAll(this.makepkgPrintSrcRegex);
 
         const parsedData: Record<string, any> = {};
 
@@ -34,14 +35,14 @@ export default class MakepkgHelper {
         return parsedData;
     }
 
-    public static getDependsFromPkgbuildData(pkgbuildData: object): Array<string> {
+    public getDependsFromPkgbuildData(pkgbuildData: object): Array<string> {
         if (! ("depends" in pkgbuildData)) {
             return [];
         }
 
         // If it's only 1 package, it will be interpreted as a field instead of an array
         if (typeof pkgbuildData.depends === "string") {
-            return MakepkgHelper.removeVersionRequirementsFromPackageNameList(
+            return this.removeVersionRequirementsFromPackageNameList(
                 [pkgbuildData.depends]
             );
         }
@@ -51,19 +52,19 @@ export default class MakepkgHelper {
             return [];
         }
 
-        return MakepkgHelper.removeVersionRequirementsFromPackageNameList(
+        return this.removeVersionRequirementsFromPackageNameList(
             pkgbuildData.depends
         );
     }
 
-    public static getMakeDependsFromPkgbuildData(pkgbuildData: object): Array<string> {
+    public getMakeDependsFromPkgbuildData(pkgbuildData: object): Array<string> {
         if (! ("makedepends" in pkgbuildData)) {
             return [];
         }
 
         // If it's only 1 package, it will be interpreted as a field instead of an array
         if (typeof pkgbuildData.makedepends === "string") {
-            return MakepkgHelper.removeVersionRequirementsFromPackageNameList(
+            return this.removeVersionRequirementsFromPackageNameList(
                 [pkgbuildData.makedepends]
             );
         }
@@ -73,19 +74,19 @@ export default class MakepkgHelper {
             return [];
         }
 
-        return MakepkgHelper.removeVersionRequirementsFromPackageNameList(
+        return this.removeVersionRequirementsFromPackageNameList(
             pkgbuildData.makedepends
         );
     }
 
-    public static getCheckDependsFromPkgbuildData(pkgbuildData: object): Array<string> {
+    public getCheckDependsFromPkgbuildData(pkgbuildData: object): Array<string> {
         if (! ("checkdepends" in pkgbuildData)) {
             return [];
         }
 
         // If it's only 1 package, it will be interpreted as a field instead of an array
         if (typeof pkgbuildData.checkdepends === "string") {
-            return MakepkgHelper.removeVersionRequirementsFromPackageNameList(
+            return this.removeVersionRequirementsFromPackageNameList(
                 [pkgbuildData.checkdepends]
             );
         }
@@ -95,28 +96,28 @@ export default class MakepkgHelper {
             return [];
         }
 
-        return MakepkgHelper.removeVersionRequirementsFromPackageNameList(
+        return this.removeVersionRequirementsFromPackageNameList(
             pkgbuildData.checkdepends
         );
     }
 
-    public static getConflictsFromPkgbuildData(pkgbuildData: object): Array<string> {
+    public getConflictsFromPkgbuildData(pkgbuildData: object): Array<string> {
         if (! ("conflicts" in pkgbuildData)) {
             return [];
         }
 
         if (typeof pkgbuildData.conflicts === "string") {
-            return MakepkgHelper.removeVersionRequirementsFromPackageNameList([pkgbuildData.conflicts]);
+            return this.removeVersionRequirementsFromPackageNameList([pkgbuildData.conflicts]);
         }
 
         if (! Array.isArray(pkgbuildData.conflicts)) {
             return [];
         }
 
-        return MakepkgHelper.removeVersionRequirementsFromPackageNameList(pkgbuildData.conflicts);
+        return this.removeVersionRequirementsFromPackageNameList(pkgbuildData.conflicts);
     }
 
-    public static removeVersionRequirementsFromPackageNameList(packageNames: Array<string>): Array<string> {
+    public removeVersionRequirementsFromPackageNameList(packageNames: Array<string>): Array<string> {
         return packageNames.map((packageName: string) => {
             const newPackageName = packageName.split(/(>=|<=|>|<|==)/)[0].trim();
 
